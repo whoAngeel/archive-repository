@@ -79,3 +79,5 @@ sketch
 
 # Custom rules (everything added below won't be overriden by 'Generate .gitignore File' if you use 'Update' option)
 
+data/metadata.db
+data/blobs/84/c8/84c87fb45822eac0c2478b3d00f871ba690d5280987b1bbef50852dc280842d7
