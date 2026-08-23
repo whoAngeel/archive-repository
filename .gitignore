@@ -81,3 +81,6 @@ sketch
 
 data/metadata.db
 data/blobs/84/c8/84c87fb45822eac0c2478b3d00f871ba690d5280987b1bbef50852dc280842d7
+
+# Air live reload
+tmp/
