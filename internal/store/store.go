@@ -7,4 +7,5 @@ type Store interface {
 	Get(hash string) (io.ReadCloser, error)
 	Delete(hash string) error
 	Exists(hash string) (bool, error)
+	List() ([]string, error)
 }

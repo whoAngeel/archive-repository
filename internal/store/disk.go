@@ -3,7 +3,9 @@ package store
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 )
@@ -60,4 +62,55 @@ func (d *DiskStore) Put(r io.Reader) (hash string, size int64, err error) {
 		return "", 0, err
 	}
 	return hash, size, err
+}
+
+func (d *DiskStore) Get(hash string) (io.ReadCloser, error) {
+	path := d.pathFor(hash)
+	return os.Open(path)
+}
+
+func (d *DiskStore) Delete(hash string) error {
+	path := d.pathFor(hash)
+	return os.Remove(path)
+}
+
+func (d *DiskStore) Exists(hash string) (bool, error) {
+	path := d.pathFor(hash)
+	_, err := os.Stat(path)
+	if err == nil {
+		return true, nil
+	} else if errors.Is(err, fs.ErrNotExist) {
+		return false, nil
+	} else {
+		return false, err
+	}
+}
+
+func (d *DiskStore) List() ([]string, error) {
+	var hashes []string
+	err := filepath.WalkDir(d.root, func(path string, e fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if e.IsDir() {
+			return nil
+		}
+		if len(e.Name()) != 64 {
+			return nil
+		}
+		hashes = append(hashes, e.Name())
+		return nil
+
+	})
+
+	if err != nil {
+		return nil, err
+	}
+
+	return hashes, nil
+
+}
+
+func (d *DiskStore) pathFor(hash string) string {
+	return filepath.Join(d.root, hash[:2], hash[2:4], hash)
 }
