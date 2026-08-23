@@ -4,6 +4,7 @@ import (
 	"io"
 	"net/http"
 
+	"charm.land/log/v2"
 	"github.com/gin-gonic/gin"
 	"github.com/whoAngeel/archive-repository/internal/service"
 )
@@ -22,6 +23,7 @@ func (h *Handler) Upload(c *gin.Context) {
 
 	mr, err := c.Request.MultipartReader()
 	if err != nil {
+		log.Error("failed to read multipart", "err", err, "remote", c.ClientIP())
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
@@ -32,6 +34,7 @@ func (h *Handler) Upload(c *gin.Context) {
 			break
 		}
 		if err != nil {
+			log.Error("failed to read part", "err", err)
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
@@ -40,15 +43,21 @@ func (h *Handler) Upload(c *gin.Context) {
 			continue
 		}
 
-		fileId, err := h.service.Upload(part, part.FileName())
+		filename := part.FileName()
+		log.Info("upload started", "filename", filename, "remote", c.ClientIP())
+
+		fileId, err := h.service.Upload(part, filename)
 		if err != nil {
+			log.Error("upload failed", "filename", filename, "err", err)
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
 		}
 
+		log.Info("upload complete", "filename", filename, "id", fileId)
 		c.JSON(http.StatusCreated, gin.H{"id": fileId})
 		return
 	}
 
+	log.Warn("upload request without file field", "remote", c.ClientIP())
 	c.JSON(http.StatusBadRequest, gin.H{"error": "no file field in request"})
 }

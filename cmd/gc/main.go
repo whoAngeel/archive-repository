@@ -2,16 +2,15 @@ package main
 
 import (
 	"flag"
-	"fmt"
-	"log"
 
+	"charm.land/log/v2"
 	"github.com/whoAngeel/archive-repository/internal/metadata"
 	"github.com/whoAngeel/archive-repository/internal/service"
 	"github.com/whoAngeel/archive-repository/internal/store"
 )
 
 func main() {
-	dryRun := flag.Bool("dry-run", true, "if true, only report - dont delete orbhan blobs")
+	dryRun := flag.Bool("dry-run", true, "if true, only report - dont delete orphan blobs")
 	flag.Parse()
 
 	storeRoot := "./data/blobs"
@@ -21,25 +20,27 @@ func main() {
 	metadataStore, err := metadata.NewStore(dbPath)
 
 	if err != nil {
-		log.Fatalf("database not initialized: %v", err)
+		log.Fatal("database not initialized", "err", err)
 	}
+
+	log.Info("running garbage collection", "dry_run", *dryRun)
 
 	report, err := service.RunGC(diskStore, metadataStore, *dryRun)
 	if err != nil {
-		log.Fatalf("gc failed: %v", err)
+		log.Fatal("gc failed", "err", err)
 	}
 
-	fmt.Printf("orphan blobs (disk, not in db):   %d \n", len(report.Orphans))
+	log.Info("orphan blobs (disk, not in db)", "count", len(report.Orphans))
 	for _, h := range report.Orphans {
-		fmt.Println("  ", h)
+		log.Debug("orphan", "hash", h)
 	}
 
-	fmt.Printf("missing blobs (db, not on disk): %d\n", len(report.Missing))
+	log.Warn("missing blobs (db, not on disk)", "count", len(report.Missing))
 	for _, h := range report.Missing {
-		fmt.Println("  ", h)
+		log.Debug("missing", "hash", h)
 	}
 
 	if !*dryRun {
-		fmt.Printf("deleted: %d\n", len(report.Deleted))
+		log.Info("deleted orphan blobs", "count", len(report.Deleted))
 	}
 }
